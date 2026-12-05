@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <g fill="none" stroke="#b6c0cb" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-left corner bracket -->
+    <path d="M9 24.5 L14.5 11.5 Q15.5 9.5 18 9.2 L25 8.5"/>
+    <!-- Top-right corner bracket -->
+    <path d="M39.5 7.2 L47.5 6.5 Q49.8 6.4 50.8 8.6 L56 22.5"/>
+    <!-- Bottom-right corner bracket -->
+    <path d="M55.5 39.5 L49.5 53.2 Q48.5 55.2 46.2 55.4 L39 55.8"/>
+    <!-- Bottom-left corner bracket -->
+    <path d="M25 56.5 L16.8 57 Q14.5 57.1 13.5 54.8 L8.5 41"/>
+  </g>
+  <line x1="32" y1="6.5" x2="32" y2="57.5" stroke="#fa1228" stroke-width="4.8" stroke-linecap="round"/>
+  <line x1="6.5" y1="32" x2="57.5" y2="31.5" stroke="#fa1228" stroke-width="4.8" stroke-linecap="round"/>
+</svg>

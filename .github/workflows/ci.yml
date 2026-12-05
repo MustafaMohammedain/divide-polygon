@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  engine-tests:
+    name: Pure-Python Engine & Package Check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dev dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Run engine tests
+        run: pytest
+      - name: Validate and build plugin ZIP
+        run: python tools/build_qgis_plugin.py
+      - name: Upload plugin ZIP artifact
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: divide_polygon-zip
+          path: dist/divide_polygon.zip
+
+  qgis-integration:
+    name: QGIS Integration Tests
+    runs-on: ubuntu-latest
+    container:
+      image: qgis/qgis:latest
+      options: --user root
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run QGIS integration suite
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QGIS_PREFIX_PATH: /usr
+          PYTHONPATH: /usr/share/qgis/python:/usr/share/qgis/python/plugins
+        run: python3 tests/test_qgis_plugin.py

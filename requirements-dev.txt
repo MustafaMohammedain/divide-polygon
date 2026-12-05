@@ -1,0 +1,2 @@
+# Development dependencies for running pure-Python unit tests outside QGIS
+pytest>=7.0
