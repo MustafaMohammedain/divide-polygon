@@ -290,7 +290,11 @@ def _cell_plan(comp: Polygon, o: _ZoneOpt, n_cells: Optional[int]) -> Dict[str, 
 
     cuts: List[float] = []
     for _ in range(8):
-        cuts = [cut_at_area(comp, 0, a * j / n, cb[0], cb[2]) for j in range(1, n)]
+        cuts = []
+        lo_u = cb[0]
+        for j in range(1, n):
+            lo_u = cut_at_area(comp, 0, a * j / n, lo_u, cb[2])
+            cuts.append(lo_u)
         if not math.isfinite(o.max_len):
             break
         bd = [cb[0], *cuts, cb[2]]
@@ -755,14 +759,17 @@ def _segment_zone(
     unit = a_tot / max(1, n_want)
     bounds = [b[1]]
     cum = 0.0
+    lo_v = b[1]
     for i in range(k - 1):
         cum += m[i] * unit
-        bounds.append(cut_at_area(rot, 1, cum, b[1], b[3]))
+        lo_v = cut_at_area(rot, 1, cum, lo_v, b[3])
+        bounds.append(lo_v)
     bounds.append(b[3])
 
     strips: List[List[Dict[str, object]]] = []
     rest: List[Polygon] = [rot]
     used = 0
+    balanced_prev = False
     for i in range(k):
         if i < k - 1:
             lo_list: List[Polygon] = []
@@ -780,7 +787,11 @@ def _segment_zone(
             strips.append([])
             continue
         if rest:
-            comps, rest, counts = _balance_strip(comps, rest, unit)
+            if len(comps) == 1 and not balanced_prev:
+                counts = [m[i]]
+            else:
+                comps, rest, counts = _balance_strip(comps, rest, unit)
+                balanced_prev = True
         else:
             remaining = max(0, n_want - used)
             if len(comps) == 1:
@@ -846,7 +857,7 @@ def _best_segmentation(
         ang_norm = ang_rad % math.pi
         for k in _strip_counts(zone_poly, ang_norm, o):
             res = _segment_zone(zone_poly, ang_norm, k, o, align=False)
-            if res["err"] > 1e-7 or not res["count_ok"]:  # type: ignore[operator]
+            if k > 1 and (res["err"] > 1e-4 or not res["count_ok"]):  # type: ignore[operator]
                 # Sweep the strips from the opposite side: the last strip is the
                 # only one that cannot hand its surplus on, so starting from the
                 # other end often makes every part exact.
