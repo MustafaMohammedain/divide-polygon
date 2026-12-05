@@ -42,8 +42,8 @@ REQUIRED_META = (
 )
 
 
-def _check_bare_except_pass(src_dir):
-    """Static check matching Bandit B110 (try/except/pass) across plugin Python files."""
+def _check_bandit_rules(src_dir):
+    """Static check matching Bandit B101 (assert) and B110 (try/except/pass)."""
     issues = []
     for dirpath, dirnames, filenames in os.walk(src_dir):
         dirnames[:] = [d for d in dirnames if d not in ("__pycache__", ".pytest_cache")]
@@ -53,10 +53,12 @@ def _check_bare_except_pass(src_dir):
             full = os.path.join(dirpath, fn)
             with open(full, encoding="utf-8") as f:
                 tree = ast.parse(f.read(), filename=full)
+            rel = os.path.relpath(full, src_dir)
             for node in ast.walk(tree):
-                if isinstance(node, ast.ExceptHandler):
+                if isinstance(node, ast.Assert):
+                    issues.append(f"{rel}:{node.lineno} uses assert (Bandit B101)")
+                elif isinstance(node, ast.ExceptHandler):
                     if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
-                        rel = os.path.relpath(full, src_dir)
                         issues.append(f"{rel}:{node.lineno} uses try/except/pass (Bandit B110)")
     return issues
 
@@ -118,9 +120,9 @@ def validate_plugin(src_dir, strict=False):
             if low.endswith(DISALLOWED_BINARY_EXT):
                 raise ValueError(f"Disallowed binary file inside plugin package: {os.path.join(dirpath, fn)}")
 
-    b110 = _check_bare_except_pass(src_dir)
-    if b110:
-        raise ValueError("Security scan pre-check failed:\n  - " + "\n  - ".join(b110))
+    bandit_issues = _check_bandit_rules(src_dir)
+    if bandit_issues:
+        raise ValueError("Security scan pre-check failed:\n  - " + "\n  - ".join(bandit_issues))
 
     warnings = []
     for key in ("email", "homepage", "repository", "tracker"):

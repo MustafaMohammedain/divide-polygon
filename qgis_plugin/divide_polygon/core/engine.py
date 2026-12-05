@@ -867,7 +867,8 @@ def _best_segmentation(
 
     if o.angle is not None:
         try_ang(o.angle)
-        assert best is not None
+        if best is None:
+            raise RuntimeError("Could not find a valid partition orientation.")
         return line_up(best)
 
     # Coarser angle sweeps for very large part counts keep runtimes bounded.
@@ -882,7 +883,8 @@ def _best_segmentation(
     for d in sorted(cands):
         try_ang(d * D2R)
 
-    assert best is not None
+    if best is None:
+        raise RuntimeError("Could not find a valid partition orientation.")
     if not o.coarse:
         base_ang: float = best["ang"]  # type: ignore[assignment]
         refine = (-3, -2, -1, 1, 2, 3) if n_want <= 120 else (-2, 2)
@@ -1469,7 +1471,8 @@ def _partition_strips(
             res = eval_angle(d * D2R)
             if best is None or res[0] < best[0] - 1e-9:
                 best = res
-        assert best is not None
+        if best is None:
+            raise RuntimeError("Could not find a valid partition orientation.")
         base_ang = best[2]
         for dd in (-3, -2, -1, 1, 2, 3):
             res = eval_angle((base_ang + dd * D2R) % math.pi)
