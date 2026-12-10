@@ -41,15 +41,46 @@ All five tools were tested in **QGIS 4.0.3** on the same five **EPSG:32640** tes
   <img src="assets/benchmark_metrics.png" alt="Performance, Shape Quality and Reliability Breakdown" width="100%" />
 </p>
 
-### Head-to-Head Metrics Summary
+### Head-to-Head Results
 
-| Test Case (*N*) | `SplitPolygon` *(uilic, 2.x)* | `Smart Geom Splitter v2.0` *(1D)* | `Equalyzer v1.6.0` *(1D, 0° / 90°)* | `RFCL-PolygonDivider v1.0` *(2D, 0°)* | **Divide Polygon v1.0** *(2D Auto + Zones)* |
-|---|---|---|---|---|---|
-| **01. Rotated L-Corridor (28°)** *(10)* | ❌ Rejected *(convex only)* | ❌ 0° failed *(MP: 5 split)* · 90° OK (`PP 0.501`) | ⚠️ **19.8 s** (`0°`, `PP 0.419`) · 36 ms (`90°`) | ⚠️ 155 ms · **33.1% err** · `PP 0.603` | ✅ **83 ms** *(0°: 1.3 ms)* · **0.00% err** · **`PP 0.730`** |
-| **02. Deep Concave C-Bay** *(11)* | ❌ Rejected *(convex only)* | ⚠️ 0° OK (`PP 0.300`) · ❌ 90° failed | ✅ 32 ms (`PP 0.350`) · 122 ms (`PP 0.370`) | ✅ 63 ms · 0.0% err · `PP 0.714` | ✅ **71 ms** *(0°: 1.1 ms)* · **0.00% err** · **`PP 0.734`** |
-| **03. Parcel with 3 Holes** *(13)* | ❌ Rejected *(drops holes)* | ❌ **Both 0° & 90° failed** *(MP: 2–3 split)* | ✅ 377 ms (`PP 0.188`) · 323 ms (`PP 0.312`) | ✅ 73 ms · 0.0% err · `PP 0.621` | ✅ **118 ms** *(0°: 1.9 ms)* · **0.00% err** · **`PP 0.647`** |
-| **04. Complex 140-Vertex AOI** *(22)* | ❌ Rejected *(convex only)* | ❌ **Both 0° & 90° failed** *(MP: 1–6 split)* | ⚠️ 994 ms (`PP 0.134`) · ❌ **90° TIMEOUT (37.4 s)** | ✅ 100 ms · 0.0% err · `PP 0.705` | ✅ **975 ms** *(0°: 6.7 ms)* · **0.00% err** · **`PP 0.754`** *(2 zones)* |
-| **05. Dog-Leg Corridor** *(16)* | ❌ Rejected *(convex only)* | ❌ **Both 0° & 90° failed** *(MP: 1–5 split)* | ⚠️ 281 ms (`PP 0.289`) · ❌ **90° TIMEOUT (52.7 s)** | ❌ 76 ms · **+1 sliver (99.2% err)** · `PP 0.618` | ✅ **354 ms** *(0°: 2.5 ms)* · **0.00% err** · **`PP 0.732`** *(3 zones)* |
+**Tools tested:** `SplitPolygon` *(uilic, 2.x)* · `Smart Geometry Splitter` *v2.0* · `Equalyzer` *v1.6.0* · `RFCL-PolygonDivider` *v1.0* · **Divide Polygon** *v1.0*
+
+#### 1 · Outcome
+
+✅ correct equal-area parts &nbsp;·&nbsp; ⚠️ completed with a caveat &nbsp;·&nbsp; ❌ failed or rejected the input
+
+| Test polygon *(parts)* | SplitPolygon | Smart Geometry Splitter | Equalyzer | RFCL-PolygonDivider | **Divide Polygon** |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **01** · Rotated L-corridor, 28° *(10)* | ❌ convex only | ⚠️ 90° only | ⚠️ 0° took 19.8 s | ⚠️ 33.1 % area error | ✅ |
+| **02** · Deep concave C-bay *(11)* | ❌ convex only | ⚠️ 0° only | ✅ | ✅ | ✅ |
+| **03** · Parcel with 3 holes *(13)* | ❌ drops holes | ❌ multipart split | ✅ | ✅ | ✅ |
+| **04** · 140-vertex coastal AOI *(22)* | ❌ convex only | ❌ multipart split | ⚠️ 90° timed out | ✅ | ✅ *2 zones* |
+| **05** · Double-bend dog-leg *(16)* | ❌ convex only | ❌ multipart split | ⚠️ 90° timed out | ❌ extra sliver | ✅ *3 zones* |
+
+#### 2 · Shape quality
+
+Polsby–Popper compactness of the output parts: `1.0` is a circle, and higher values mean squarer, less sliver-like parts. Each tool is shown at its best reported orientation; `—` means no valid result.
+
+| Test | Smart Geometry Splitter | Equalyzer | RFCL-PolygonDivider | **Divide Polygon** |
+|---|:---:|:---:|:---:|:---:|
+| **01** · L-corridor | 0.501 | 0.419 | 0.603 | **0.730** |
+| **02** · C-bay | 0.300 | 0.370 | 0.714 | **0.734** |
+| **03** · 3 holes | — | 0.312 | 0.621 | **0.647** |
+| **04** · 140-vertex AOI | — | 0.134 | 0.705 | **0.754** |
+| **05** · Dog-leg | — | 0.289 | 0.618 | **0.732** |
+| **Mean** | — | 0.305 | 0.652 | **0.719** |
+
+#### 3 · Speed and area accuracy
+
+| Test | Equalyzer *(0° / 90°)* | RFCL-PolygonDivider | **Divide Polygon** *(auto angle / fixed 0°)* |
+|---|:---:|:---:|:---:|
+| **01** · L-corridor | 19.8 s / 36 ms | 155 ms | 83 ms / 1.3 ms |
+| **02** · C-bay | 32 ms / 122 ms | 63 ms | 71 ms / 1.1 ms |
+| **03** · 3 holes | 377 ms / 323 ms | 73 ms | 118 ms / 1.9 ms |
+| **04** · 140-vertex AOI | 994 ms / timeout *(37.4 s)* | 100 ms | 975 ms / 6.7 ms |
+| **05** · Dog-leg | 281 ms / timeout *(52.7 s)* | 76 ms | 354 ms / 2.5 ms |
+
+**Area accuracy:** Divide Polygon's largest deviation from the ideal equal share was **0.00 %** on all five tests. RFCL-PolygonDivider matched this on tests 02–04, but missed by 33.1 % on test 01 and produced an extra sliver (99.2 % error) on test 05.
 
 > *Note:* Area errors shown above are for the five benchmark polygons. On extremely irregular concave geometries with an unfavorable fixed angle, the engine repairs part counts and emits explicit warnings whenever any piece deviates by more than `0.1%` from the ideal equal share.
 
@@ -85,18 +116,29 @@ All five tools were tested in **QGIS 4.0.3** on the same five **EPSG:32640** tes
 
 ## Output Attributes
 
-By default, output layers stay clean and minimal — preserving source attributes (optional) plus two Shapefile-safe (`<= 10` char) fields:
+Each output part keeps its source feature's attributes (untick **Preserve source layer attributes** to drop them) and gains two fields. All plugin field names are 10 characters or fewer, so they survive Shapefile export.
 
-| Field | Always Added | Description |
-|---|:---:|---|
-| `pd_part` | ✅ | 1-based part number within the source polygon |
-| `pd_area_m2` | ✅ | True ellipsoidal ground area of the output part (`m²`) |
-| `pd_src_fid` | Optional *(Advanced)* | Source feature ID |
-| `pd_zone` | Optional *(Advanced)* | Orientation zone index (1-based) |
-| `pd_targ_m2` | Optional *(Advanced)* | Ideal equal-share area (`A / N`, in `m²`) |
-| `pd_err_pct` | Optional *(Advanced)* | Relative deviation from the ideal equal share `A / N` (`%`) |
-| `pd_angle` | Optional *(Advanced)* | Cut orientation angle (`degrees`) |
-| `pd_compact` | Optional *(Advanced)* | Polsby–Popper compactness index (`0–1`) |
+### Always added
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `pd_part` | Integer | — | Part number, starting at 1 within each source polygon |
+| `pd_area_m2` | Double | m² | True ellipsoidal ground area of the part |
+
+### Diagnostic fields
+
+Turn on **Add diagnostic fields** in the dialog's *Advanced* tab, or under *Advanced Parameters* in Processing.
+
+| Field | Type | Unit | Description |
+|---|---|---|---|
+| `pd_src_fid` | Integer64 | — | Feature ID of the source polygon |
+| `pd_zone` | Integer | — | Orientation zone the part belongs to (1-based) |
+| `pd_targ_m2` | Double | m² | Ideal equal share of the source area (`A / N`) |
+| `pd_err_pct` | Double | % | Deviation of the part's area from that ideal share |
+| `pd_angle` | Double | degrees | Cut orientation |
+| `pd_compact` | Double | 0–1 | Polsby–Popper compactness (`1` = circle) |
+
+> **Name clashes:** if the source layer already has a field with one of these names, the plugin field gets a numbered suffix (for example `pd_part_1`). A GeoPackage `fid` column is copied as `src_fid`, so saving to a GeoPackage never hits a duplicate-key error.
 
 ---
 
@@ -104,7 +146,10 @@ By default, output layers stay clean and minimal — preserving source attribute
 
 Output layers added to the map (from the dialog or the Processing Toolbox) are drawn with the built-in **Edge Tint** style. It's an unfilled, cadastral-plan look based on the coloured boundary ribbons of hand-tinted maps, so imagery stays visible inside every part.
 
-![Edge Tint output style on light and dark imagery](assets/output_style.png)
+<p align="center">
+  <img src="assets/output_style.png" alt="Edge Tint output style at three zoom levels: 12, 48 and 588 equal parts of the same rectangle" width="100%" />
+  <br/><sub>The same 800 × 600 m rectangle divided into 12, 48 and 588 equal parts, drawn at one map scale.</sub>
+</p>
 
 - **Edge ribbon:** each part has a band of its own colour drawn *inside* its boundary, so neighbouring parts sit side by side and never overprint each other.
 - **Edge wash:** a soft tint of the part colour that fades out about 3.5 mm into the cell.
