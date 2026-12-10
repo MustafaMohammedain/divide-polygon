@@ -8,6 +8,7 @@ from qgis.core import (
     QgsFeature,
     QgsProcessingAlgorithm,
     QgsProcessingException,
+    QgsProcessingLayerPostProcessorInterface,
     QgsProcessingParameterBoolean,
     QgsProcessingParameterEnum,
     QgsProcessingParameterFeatureSink,
@@ -17,6 +18,7 @@ from qgis.core import (
 
 from ..core.engine import CancelledError, DivideOptions
 from ..core.qgis_adapter import build_output_fields, divide_feature, output_attributes
+from ..core.styling import STYLE_NAME, apply_output_style
 from ..core.units import AREA_UNIT_KEYS, AREA_UNIT_LABELS
 from ..ui.compat import (
     PARAM_FLAG_ADVANCED,
@@ -46,6 +48,28 @@ _LAYOUT_LABELS = (
 )
 
 
+class _OutputStylePostProcessor(QgsProcessingLayerPostProcessorInterface):
+    """Applies the built-in output style once QGIS has loaded the output layer."""
+
+    # QGIS takes ownership of the C++ object; this Python reference keeps the
+    # Python half alive until QGIS calls postProcessLayer().
+    _instance = None
+
+    def __init__(self, part_field, area_field):
+        super().__init__()
+        self.part_field = part_field
+        self.area_field = area_field
+
+    def postProcessLayer(self, layer, context, feedback):
+        if not apply_output_style(layer, self.part_field, self.area_field) and feedback is not None:
+            feedback.pushInfo(f"{STYLE_NAME} style was not applied; QGIS default style kept.")
+
+    @classmethod
+    def create(cls, part_field, area_field):
+        cls._instance = cls(part_field, area_field)
+        return cls._instance
+
+
 class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
     """Divide polygons into equal-area compact 2D blocks or 1D parallel strips."""
 
@@ -64,6 +88,7 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
     OVERLAP_M = "OVERLAP_M"
     KEEP_ATTRS = "KEEP_ATTRS"
     INCLUDE_DIAGNOSTICS = "INCLUDE_DIAGNOSTICS"
+    APPLY_STYLE = "APPLY_STYLE"
     OUTPUT = "OUTPUT"
 
     def createInstance(self):
@@ -106,6 +131,11 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
             "<code>pd_src_fid</code>, <code>pd_zone</code>, <code>pd_targ_m2</code>, "
             "<code>pd_err_pct</code> (deviation from ideal equal share A/N), "
             "<code>pd_angle</code>, and <code>pd_compact</code> (Polsby-Popper).</p>"
+            "<h3>Output style</h3>"
+            f"<p>The loaded output is drawn with the <b>{STYLE_NAME}</b> style: unfilled cells "
+            "with a coloured ribbon along each part's inside edge, cased cut lines, part-number "
+            "labels, and corner nodes when zoomed in. Detail is reduced automatically as cells get "
+            "small on screen. Turn it off under Advanced Parameters to keep the QGIS default.</p>"
         )
 
     def _add_advanced(self, param):
@@ -237,6 +267,14 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
             )
         )
 
+        self._add_advanced(
+            QgsProcessingParameterBoolean(
+                self.APPLY_STYLE,
+                f"Style the loaded output layer ({STYLE_NAME}: unfilled, coloured part edges + labels)",
+                defaultValue=True,
+            )
+        )
+
         self.addParameter(
             QgsProcessingParameterFeatureSink(
                 self.OUTPUT,
@@ -263,6 +301,7 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
         overlap_m = self.parameterAsDouble(parameters, self.OVERLAP_M, context)
         keep_attrs = self.parameterAsBool(parameters, self.KEEP_ATTRS, context)
         diagnostics = self.parameterAsBool(parameters, self.INCLUDE_DIAGNOSTICS, context)
+        apply_style = self.parameterAsBool(parameters, self.APPLY_STYLE, context)
 
         options = DivideOptions(
             mode=mode,
@@ -277,7 +316,7 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
             overlap=0.0,
         )
 
-        out_fields, _ = build_output_fields(
+        out_fields, added_fields = build_output_fields(
             source.fields(),
             keep_source_attrs=keep_attrs,
             diagnostics=diagnostics,
@@ -292,6 +331,11 @@ class DividePolygonsAlgorithm(QgsProcessingAlgorithm):
         )
         if sink is None:
             raise QgsProcessingException("Could not create output sink.")
+
+        if apply_style and context.willLoadLayerOnCompletion(dest_id):
+            # added_fields starts with the (collision-safe) pd_part, pd_area_m2 names
+            details = context.layerToLoadOnCompletionDetails(dest_id)
+            details.setPostProcessor(_OutputStylePostProcessor.create(added_fields[0], added_fields[1]))
 
         total = source.featureCount()
         step_scale = 100.0 / total if total > 0 else 0.0

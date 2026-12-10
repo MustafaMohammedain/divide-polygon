@@ -28,6 +28,10 @@ Enable **Add diagnostic fields** (in the **Advanced** tab or Processing **Advanc
 - `pd_angle` — Cut orientation angle (`degrees`)
 - `pd_compact` — Polsby–Popper compactness index (`0–1`)
 
+## Output Style
+
+Output layers added to the map are drawn with the built-in **Edge Tint** style. Cells are unfilled, with a coloured ribbon along each part's inside edge, cased cut lines, part-number labels, and corner nodes when zoomed in. Detail drops out automatically as cells get small on screen. To keep the QGIS default for a Processing run, untick **Style the loaded output layer** under *Advanced Parameters*.
+
 ## License & Notices
 
 Released under the **GNU General Public License v3.0 or later** (`LICENSE`). See `THIRD_PARTY_NOTICES.md` for third-party license notices and scientific references.

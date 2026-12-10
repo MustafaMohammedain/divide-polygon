@@ -100,6 +100,29 @@ By default, output layers stay clean and minimal — preserving source attribute
 
 ---
 
+## Output Style
+
+Output layers added to the map (from the dialog or the Processing Toolbox) are drawn with the built-in **Edge Tint** style. It's an unfilled, cadastral-plan look based on the coloured boundary ribbons of hand-tinted maps, so imagery stays visible inside every part.
+
+![Edge Tint output style on light and dark imagery](assets/output_style.png)
+
+- **Edge ribbon:** each part has a band of its own colour drawn *inside* its boundary, so neighbouring parts sit side by side and never overprint each other.
+- **Edge wash:** a soft tint of the part colour that fades out about 3.5 mm into the cell.
+- **Cased cut lines:** a fine dark line over a translucent white casing, readable on dark and bright imagery.
+- **Part labels:** `pd_part` in one neutral slate with a white halo (7.5–11 pt), skipped when they don't fit.
+- **Corner nodes:** small survey-style vertex dots in close-up views.
+- **Colour:** the first nine colours of the lightness-balanced Tableau 10 palette (as in d3 `schemeTableau10`, grey omitted), cycled by `pd_part`. Consecutive parts always differ, and part *k* gets the same colour in every run.
+- **Level of detail:** each part's on-screen size is computed from `pd_area_m2` and the map scale, so this works in any CRS. As cells shrink, the nodes, the wash, the labels and finally the ribbons drop out. A dense grid seen from far away reads as a clean single-tone mesh.
+
+To keep the QGIS default style for a Processing run, untick **Style the loaded output layer** under *Advanced Parameters* (`"APPLY_STYLE": False` in PyQGIS). You can apply the style to any Divide Polygon output from the Python console:
+
+```python
+from divide_polygon.core.styling import apply_output_style
+apply_output_style(iface.activeLayer())  # optional: part_field=, area_field=, labels=False
+```
+
+---
+
 ## Installation
 
 ### From QGIS Plugin Manager / ZIP (QGIS 3.22+ and QGIS 4.x)
@@ -161,14 +184,15 @@ divided_layer = result["OUTPUT"]
 
 ```text
 Divide Polygon/
-├── assets/                          # README icon and 5-way benchmark charts
+├── assets/                          # README icon, benchmark charts & output style preview
 ├── qgis_plugin/divide_polygon/      # Self-contained QGIS 3 & 4 plugin package
 │   ├── core/
 │   │   ├── geodesy.py               # Ellipsoidal LAEA & Karney n^6 Transverse Mercator
 │   │   ├── geometry.py              # Green's-theorem area, split_axis, dissolve, snapping
 │   │   ├── engine.py                # 2D grid, 1D strips, auto-angle, exact bend zones
 │   │   ├── units.py                 # Metric & imperial area unit conversions
-│   │   └── qgis_adapter.py          # QgsGeometry/CRS bridge & attribute schema
+│   │   ├── qgis_adapter.py          # QgsGeometry/CRS bridge & attribute schema
+│   │   └── styling.py               # "Edge Tint" output style (symbol, labels, level of detail)
 │   ├── processing/                  # QgsProcessingProvider & DividePolygonsAlgorithm
 │   ├── ui/                          # Qt5/Qt6 shims & Basic/Advanced preview dialog
 │   ├── plugin.py                    # Toolbar, Vector menu & Processing registration

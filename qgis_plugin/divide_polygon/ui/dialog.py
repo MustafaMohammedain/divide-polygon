@@ -70,6 +70,7 @@ from ..core.qgis_adapter import (
     measure_feature_area_m2,
     output_attributes,
 )
+from ..core.styling import apply_output_style
 from ..core.units import AREA_UNIT_KEYS, AREA_UNIT_LABELS, DEFAULT_AREA_UNIT, format_area
 from .compat import (
     GEOM_POLYGON,
@@ -848,7 +849,7 @@ class DividePolygonDialog(QDialog):
 
         keep_attrs = self.keep_attrs_chk.isChecked()
         diagnostics = self.diag_fields_chk.isChecked()
-        fields, _ = build_output_fields(
+        fields, added_fields = build_output_fields(
             self._last_source_fields,
             keep_source_attrs=keep_attrs,
             diagnostics=diagnostics,
@@ -913,9 +914,11 @@ class DividePolygonDialog(QDialog):
                     display_name = os.path.splitext(os.path.basename(file_path))[0]
                 saved_layer = QgsVectorLayer(load_uri, display_name, "ogr")
                 if saved_layer.isValid():
+                    apply_output_style(saved_layer, added_fields[0], added_fields[1])
                     QgsProject.instance().addMapLayer(saved_layer)
         else:
             if self.add_to_map_chk.isChecked():
+                apply_output_style(mem_layer, added_fields[0], added_fields[1])
                 QgsProject.instance().addMapLayer(mem_layer)
 
     def cancel_and_cleanup(self, release_external=False):

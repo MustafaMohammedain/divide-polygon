@@ -393,6 +393,67 @@ def test_08_dialog_basic_advanced_external_file_and_safe_gpkg(state):
     dlg.close()
 
 
+def _loaded_layer(results):
+    out = results["OUTPUT"]
+    if isinstance(out, QgsVectorLayer):
+        return out
+    lyr = QgsProject.instance().mapLayer(out)
+    assert lyr is not None, f"Output layer {out!r} not loaded into the project"
+    return lyr
+
+
+def test_08b_output_style(_state):
+    from divide_polygon.core.styling import STYLE_NAME, apply_output_style
+
+    vl_proj, _ = _holed_utm_layer()
+
+    # 1. Loaded Processing output gets the built-in style via the layer post-processor
+    res = processing.runAndLoadResults(
+        "divide_polygon:divide_polygons",
+        {"INPUT": vl_proj, "PARTS": 6, "OUTPUT": "TEMPORARY_OUTPUT"},
+    )
+    lyr = _loaded_layer(res)
+    sym = lyr.renderer().symbol()
+    kinds = [sym.symbolLayer(i).layerType() for i in range(sym.symbolLayerCount())]
+    assert kinds == ["ShapeburstFill", "SimpleLine", "SimpleLine", "SimpleLine", "GeometryGenerator"], (
+        f"{STYLE_NAME} symbol layers not applied: {kinds}"
+    )
+    assert sym.symbolLayer(1).drawInsidePolygon(), "Edge ribbon must be drawn inside the polygon"
+    assert lyr.labelsEnabled() and lyr.labeling().settings().fieldName == "pd_part"
+
+    # 2. APPLY_STYLE=False keeps the QGIS default (single simple fill)
+    res_plain = processing.runAndLoadResults(
+        "divide_polygon:divide_polygons",
+        {"INPUT": vl_proj, "PARTS": 6, "APPLY_STYLE": False, "OUTPUT": "TEMPORARY_OUTPUT"},
+    )
+    plain = _loaded_layer(res_plain)
+    assert plain.renderer().symbol().symbolLayerCount() == 1 and not plain.labelsEnabled()
+
+    # 3. Renamed plugin fields (source already has pd_part) are followed by the style
+    src = QgsVectorLayer("Polygon?crs=EPSG:32640&field=pd_part:string", "clash", "memory")
+    f = QgsFeature(src.fields())
+    f.setGeometry(QgsGeometry.fromWkt("POLYGON((500000 2600000,500400 2600000,500400 2600300,500000 2600300,500000 2600000))"))
+    f.setAttributes(["X"])
+    src.dataProvider().addFeatures([f])
+    res_clash = processing.runAndLoadResults(
+        "divide_polygon:divide_polygons",
+        {"INPUT": src, "PARTS": 4, "OUTPUT": "TEMPORARY_OUTPUT"},
+    )
+    clash = _loaded_layer(res_clash)
+    assert "pd_part_1" in clash.fields().names()
+    assert clash.labeling().settings().fieldName == "pd_part_1"
+    ribbon_color = clash.renderer().symbol().symbolLayer(1).dataDefinedProperties()
+    assert any(
+        '"pd_part_1"' in ribbon_color.property(k).expressionString() for k in ribbon_color.propertyKeys()
+    ), "Style expressions should reference the renamed part field"
+
+    # 4. A layer without the part field is left untouched
+    assert apply_output_style(vl_proj) is False
+
+    for lid in [lyr.id(), plain.id(), clash.id()]:
+        QgsProject.instance().removeMapLayer(lid)
+
+
 def test_09_clean_unload(state):
     plug = state["plug"]
     iface = state["iface"]
@@ -411,6 +472,7 @@ TESTS = (
     test_06_repaired_geometry_collection_and_batch_isolation,
     test_07_multipolygon_proportional_islands,
     test_08_dialog_basic_advanced_external_file_and_safe_gpkg,
+    test_08b_output_style,
     test_09_clean_unload,
 )
 

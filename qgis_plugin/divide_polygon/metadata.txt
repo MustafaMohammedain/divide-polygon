@@ -3,9 +3,9 @@ name=Divide Polygon
 qgisMinimumVersion=3.22
 qgisMaximumVersion=4.99
 description=Divide or split polygons into equal-area compact 2D blocks, segments, or 1D parallel strips — auto-angle, concave & hole-safe, true ground areas in any CRS (QGIS 3 & 4).
-version=1.0.0
+version=1.1.0
 author=Mustafa Mohammedain
-email=<your-email@example.com>
+email=mustafazadk@gmail.com
 about=Divide Polygon splits and subdivides polygon features into equal-area parts, compact 2D blocks/segments, or 1D parallel strips using a fast analytical Green's-theorem geometry engine with zero external dependencies.
 
     Key features:
@@ -18,8 +18,13 @@ about=Divide Polygon splits and subdivides polygon features into equal-area part
     - Optional 4-way grid junction alignment, block overlap (for drone/survey blocks), and optional diagnostic output fields.
     - True ground areas in BOTH projected CRSs (including Web Mercator EPSG:3857) AND geographic CRSs (WGS 84, ETRS89, NAD83, etc.) via QgsDistanceArea and local ellipsoidal Lambert Azimuthal Equal-Area frames.
     - Native Processing Toolbox algorithm ("Divide Polygons") with Basic and collapsible Advanced parameters for Model Designer, Batch Processing, and PyQGIS.
+    - Cartographic "Edge Tint" output style: unfilled parts with coloured inside-edge ribbons, cased cut lines and part labels, simplified automatically as you zoom out.
     - Pure Python using only standard libraries and PyQGIS; full QGIS 3.22+ (Qt5) and QGIS 4.x (Qt6) compatibility.
-changelog=1.0.0:
+changelog=1.1.0:
+    - New built-in "Edge Tint" output style applied to output layers from both the dialog and the Processing Toolbox: unfilled cells with a coloured ribbon along each part's inside edge, a soft edge wash, cased cut lines, part-number labels and close-up corner nodes.
+    - Lightness-balanced qualitative palette (Tableau 10 without grey) cycled by part number, and zoom-aware level of detail driven by true ground area, so dense grids stay clean when zoomed out.
+    - New Processing advanced parameter "Style the loaded output layer" (APPLY_STYLE, default on).
+    1.0.0:
     - Initial public release for QGIS 3.22+ (Qt5) and QGIS 4.x (Qt6).
     - Analytical Green's-theorem equal-area partitioning engine with 2D Compact Grid and 1D Parallel Strips layouts, auto-orientation, exact strip balancing, concave bend zones, and true ground-area support across projected (including EPSG:3857) and geographic CRSs.
     - Interactive Basic/Advanced dialog with disk-file input, live map canvas preview, background QgsTask execution, and memory or GeoPackage/GeoJSON/Shapefile output.

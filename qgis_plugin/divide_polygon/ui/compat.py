@@ -74,6 +74,25 @@ WRITER_OVERWRITE_LAYER = _scoped_enum(
 )
 
 
+try:
+    from qgis.core import QgsPalLayerSettings, QgsSymbolLayer
+
+    SYMBOL_PROP_ENABLED = _scoped_enum(QgsSymbolLayer, "Property", "LayerEnabled", "PropertyLayerEnabled")
+    SYMBOL_PROP_FILL_COLOR = _scoped_enum(QgsSymbolLayer, "Property", "FillColor", "PropertyFillColor")
+    SYMBOL_PROP_SECONDARY_COLOR = _scoped_enum(
+        QgsSymbolLayer, "Property", "SecondaryColor", "PropertySecondaryColor"
+    )
+    SYMBOL_PROP_STROKE_COLOR = _scoped_enum(QgsSymbolLayer, "Property", "StrokeColor", "PropertyStrokeColor")
+    SYMBOL_PROP_STROKE_WIDTH = _scoped_enum(QgsSymbolLayer, "Property", "StrokeWidth", "PropertyStrokeWidth")
+
+    LABEL_PROP_SIZE = _scoped_enum(QgsPalLayerSettings, "Property", "Size")
+    LABEL_PROP_SHOW = _scoped_enum(QgsPalLayerSettings, "Property", "Show")
+    LABEL_OVER_POINT = _qgis_enum("LabelPlacement", "OverPoint", QgsPalLayerSettings, "OverPoint")
+except (ImportError, AttributeError):  # pragma: no cover
+    SYMBOL_PROP_ENABLED = SYMBOL_PROP_FILL_COLOR = SYMBOL_PROP_SECONDARY_COLOR = None
+    SYMBOL_PROP_STROKE_COLOR = SYMBOL_PROP_STROKE_WIDTH = None
+
+
 def log_message(text, level=None):
     """Write to the QGIS Log Messages panel under the plugin's own tab (thread-safe)."""
     QgsMessageLog.logMessage(str(text), "Divide Polygon", MSG_WARNING if level is None else level)
@@ -158,6 +177,14 @@ __all__ = [
     "WRITER_OVERWRITE_FILE",
     "WRITER_OVERWRITE_LAYER",
     "log_message",
+    "SYMBOL_PROP_ENABLED",
+    "SYMBOL_PROP_FILL_COLOR",
+    "SYMBOL_PROP_SECONDARY_COLOR",
+    "SYMBOL_PROP_STROKE_COLOR",
+    "SYMBOL_PROP_STROKE_WIDTH",
+    "LABEL_PROP_SIZE",
+    "LABEL_PROP_SHOW",
+    "LABEL_OVER_POINT",
     "PARAM_FLAG_ADVANCED",
     "POLYGON_LAYER_FILTER",
     "QVARIANT_INT",

@@ -5,4 +5,4 @@
 APP_NAME = "Divide Polygon"
 PLUGIN_SLUG = "divide_polygon"
 PROVIDER_ID = "divide_polygon"
-__version__ = "1.0.0"
+__version__ = "1.1.0"
