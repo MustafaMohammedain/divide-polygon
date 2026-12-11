@@ -5,7 +5,7 @@
 <h1 align="center">Divide Polygon</h1>
 
 <p align="center">
-  <b>Divide/Split polygons into equal-area blocks, or any number of segments. QGIS 3 &amp; 4</b><br/>
+  <b>Divide/Split polygons into equal-area blocks, or any number of segments in QGIS </b><br/>
   Auto-optimal orientation · Concave bend zones · Interior holes<br/>
   True ground area in any CRS  · Zero dependencies
 </p>
